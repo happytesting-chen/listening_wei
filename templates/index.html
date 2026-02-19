@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>听写助手 — Chinese Spelling Practice</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --primary: #4f6df5;
+    --primary-hover: #3b57d9;
+    --danger: #e74c3c;
+    --danger-hover: #c0392b;
+    --success: #27ae60;
+    --text: #2c3e50;
+    --text-light: #7f8c8d;
+    --border: #e1e5ea;
+    --radius: 12px;
+    --shadow: 0 2px 12px rgba(0,0,0,.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                 "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+  header {
+    text-align: center;
+    padding: 32px 0 24px;
+  }
+  header h1 { font-size: 2rem; font-weight: 700; }
+  header h1 span { color: var(--primary); }
+  header p { color: var(--text-light); margin-top: 4px; font-size: .95rem; }
+
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .card h2 {
+    font-size: 1.15rem;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card h2 .badge {
+    font-size: .75rem;
+    background: var(--primary);
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  /* upload area */
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    color: var(--text-light);
+  }
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--primary);
+    background: #f0f3ff;
+  }
+  .drop-zone input { display: none; }
+  .drop-zone .icon { font-size: 2.5rem; margin-bottom: 8px; }
+  .file-list { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .file-chip {
+    font-size: .8rem;
+    background: #eef1f7;
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: var(--text);
+  }
+
+  /* buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: .9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { background: #a0b0e8; cursor: not-allowed; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { background: var(--danger-hover); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #219a52; }
+  .btn-sm { padding: 6px 14px; font-size: .82rem; }
+  .btn-outline {
+    background: transparent;
+    border: 1.5px solid var(--primary);
+    color: var(--primary);
+  }
+  .btn-outline:hover { background: #f0f3ff; }
+  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* settings row */
+  .settings-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: end;
+    margin-bottom: 16px;
+  }
+  .settings-row label {
+    font-size: .82rem;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 4px;
+    color: var(--text-light);
+  }
+  .settings-row select, .settings-row input[type="text"] {
+    padding: 8px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: .88rem;
+    background: #fff;
+    min-width: 160px;
+  }
+
+  /* lesson cards */
+  .lesson-card {
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+    transition: box-shadow .2s;
+  }
+  .lesson-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+  .lesson-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .lesson-title { font-size: 1.05rem; font-weight: 700; }
+  .lesson-meta { font-size: .8rem; color: var(--text-light); }
+  .item-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .item-chip {
+    background: #f7f8fb;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: .9rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .item-chip .no {
+    color: var(--primary);
+    font-weight: 700;
+    font-size: .8rem;
+    min-width: 20px;
+  }
+  .silent-section { margin-top: 8px; }
+  .silent-section summary {
+    font-size: .82rem;
+    color: var(--text-light);
+    cursor: pointer;
+  }
+  .silent-section .silent-item {
+    font-size: .85rem;
+    color: var(--text-light);
+    padding: 4px 0 4px 16px;
+    border-left: 2px solid var(--border);
+    margin: 4px 0;
+  }
+
+  /* audio player */
+  .audio-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .audio-row audio { height: 36px; }
+
+  /* progress / status */
+  .status-bar {
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: .88rem;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .status-bar.show { display: block; }
+  .status-bar.info { background: #e8f0fe; color: #1a56db; }
+  .status-bar.error { background: #fde8e8; color: #c0392b; }
+  .status-bar.success { background: #d4edda; color: #155724; }
+
+  /* spinner */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2.5px solid rgba(255,255,255,.4);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* edit modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.45);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 40px rgba(0,0,0,.15);
+    padding: 28px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin-bottom: 16px; }
+  .modal .edit-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .modal .edit-row .edit-no {
+    font-weight: 700;
+    color: var(--primary);
+    min-width: 28px;
+    text-align: right;
+  }
+  .modal .edit-row input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: .9rem;
+  }
+  .modal .edit-row .del-btn {
+    background: none;
+    border: none;
+    color: var(--danger);
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 4px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 18px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 24px 0;
+    color: var(--text-light);
+    font-size: .82rem;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1><span>听写</span>助手</h1>
+    <p>Upload worksheet photos, extract lessons, generate dictation audio</p>
+  </header>
+
+  <div id="statusBar" class="status-bar"></div>
+
+  <!-- STEP 1: UPLOAD -->
+  <div class="card">
+    <h2>Step 1 — Upload Worksheets <span class="badge">OCR</span></h2>
+    <div class="drop-zone" id="dropZone">
+      <div class="icon">📄</div>
+      <div>Drag &amp; drop worksheet images here, or <strong>click to browse</strong></div>
+      <div style="font-size:.8rem;margin-top:4px;color:#aaa;">JPG, JPEG, PNG, BMP, TIFF</div>
+      <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.bmp,.tiff,image/*">
+    </div>
+    <div class="file-list" id="fileList">
+      {% for name in uploaded %}
+      <span class="file-chip">{{ name }}</span>
+      {% endfor %}
+    </div>
+    <div class="btn-group">
+      <button class="btn btn-primary" id="btnExtract" onclick="runExtract()">
+        Extract Lessons
+      </button>
+      <button class="btn btn-danger btn-sm" onclick="clearUploads()">Clear Uploads</button>
+    </div>
+  </div>
+
+  <!-- STEP 2: SETTINGS + AUDIO -->
+  <div class="card">
+    <h2>Step 2 — Generate Audio <span class="badge">TTS</span></h2>
+    <div class="settings-row">
+      <div>
+        <label>Voice</label>
+        <select id="voiceSelect">
+          {% for vid, vname in voices.items() %}
+          <option value="{{ vid }}">{{ vname }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Format</label>
+        <select id="fmtSelect">
+          <option value="mp3">MP3</option>
+          <option value="wav">WAV</option>
+        </select>
+      </div>
+      <div>
+        <label>Rate</label>
+        <input type="text" id="rateInput" value="-15%" style="width:80px;">
+      </div>
+    </div>
+    <button class="btn btn-success" id="btnGenAll" onclick="generateAll()">
+      Generate All Audio
+    </button>
+  </div>
+
+  <!-- STEP 3: LESSONS -->
+  <div class="card">
+    <h2>Lessons <span class="badge" id="lessonCount">{{ lessons|length }}</span></h2>
+    <div id="lessonsContainer">
+      {% if not lessons %}
+      <p style="color:var(--text-light);text-align:center;padding:20px 0;">
+        No lessons yet. Upload images and click "Extract Lessons".
+      </p>
+      {% endif %}
+      {% for l in lessons %}
+      <div class="lesson-card" data-json="{{ l.json_file }}">
+        <div class="lesson-header">
+          <div>
+            <span class="lesson-title">Lesson {{ l.lesson_index }} — {{ l.lesson_title }}</span>
+            <span class="lesson-meta">{{ l.items|length }} items{% if l.date %} &middot; {{ l.date }}{% endif %}</span>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="editLesson('{{ l.json_file }}')">Edit</button>
+            <button class="btn btn-primary btn-sm" onclick="generateOne('{{ l.json_file }}')">Generate Audio</button>
+          </div>
+        </div>
+        <div class="item-grid">
+          {% for it in l.items %}
+          <div class="item-chip"><span class="no">{{ it.no }}.</span> {{ it.text }}</div>
+          {% endfor %}
+        </div>
+        {% if l.silent_items %}
+        <details class="silent-section">
+          <summary>{{ l.silent_items|length }} silent-writing item(s) (not read aloud)</summary>
+          {% for s in l.silent_items %}
+          <div class="silent-item">{{ s }}</div>
+          {% endfor %}
+        </details>
+        {% endif %}
+        {% if l.has_audio %}
+        <div class="audio-row">
+          <audio controls preload="none" src="/audio/{{ l.audio_file }}"></audio>
+          <a class="btn btn-outline btn-sm" href="/audio/{{ l.audio_file }}" download>Download</a>
+        </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3 id="editTitle">Edit Lesson</h3>
+    <div id="editItems"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeEdit()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<footer>听写助手 &mdash; Chinese Spelling Practice Tool</footer>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileList = document.getElementById('fileList');
+
+dropZone.addEventListener('click', () => fileInput.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  uploadFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', () => uploadFiles(fileInput.files));
+
+function showStatus(msg, type) {
+  const bar = document.getElementById('statusBar');
+  bar.textContent = msg;
+  bar.className = 'status-bar show ' + type;
+  if (type === 'success') setTimeout(() => bar.classList.remove('show'), 5000);
+}
+
+function uploadFiles(files) {
+  const fd = new FormData();
+  for (const f of files) fd.append('images', f);
+  showStatus('Uploading...', 'info');
+  fetch('/upload', { method: 'POST', body: fd })
+    .then(r => r.json())
+    .then(d => {
+      showStatus(`Uploaded ${d.uploaded} file(s).`, 'success');
+      for (const f of files) {
+        const chip = document.createElement('span');
+        chip.className = 'file-chip';
+        chip.textContent = f.name;
+        fileList.appendChild(chip);
+      }
+    })
+    .catch(e => showStatus('Upload failed — check file size or server connection: ' + e, 'error'));
+}
+
+function clearUploads() {
+  fetch('/clear-uploads', { method: 'POST' })
+    .then(r => r.json())
+    .then(() => {
+      fileList.innerHTML = '';
+      showStatus('Uploads cleared.', 'success');
+    });
+}
+
+function runExtract() {
+  const btn = document.getElementById('btnExtract');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Extracting...';
+  showStatus('Running OCR — this may take a minute...', 'info');
+  fetch('/extract', { method: 'POST' })
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false;
+      btn.textContent = 'Extract Lessons';
+      if (!d.ok) { showStatus(d.error, 'error'); return; }
+      showStatus(`Extracted ${d.lessons.length} lesson(s). Refreshing...`, 'success');
+      setTimeout(() => location.reload(), 800);
+    })
+    .catch(e => {
+      btn.disabled = false;
+      btn.textContent = 'Extract Lessons';
+      showStatus('Extraction failed: ' + e, 'error');
+    });
+}
+
+function getSettings() {
+  return {
+    voice: document.getElementById('voiceSelect').value,
+    format: document.getElementById('fmtSelect').value,
+    rate: document.getElementById('rateInput').value,
+  };
+}
+
+function generateOne(jsonFile) {
+  const s = getSettings();
+  showStatus(`Generating audio for ${jsonFile}...`, 'info');
+  fetch('/generate-audio', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ json_file: jsonFile, ...s }),
+  })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) { showStatus(d.error, 'error'); return; }
+      showStatus(`Audio ready: ${d.audio_file}`, 'success');
+      setTimeout(() => location.reload(), 800);
+    })
+    .catch(e => showStatus('Audio generation failed: ' + e, 'error'));
+}
+
+function generateAll() {
+  const btn = document.getElementById('btnGenAll');
+  const s = getSettings();
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+  showStatus('Generating audio for all lessons — please wait...', 'info');
+  fetch('/generate-all-audio', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(s),
+  })
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false;
+      btn.textContent = 'Generate All Audio';
+      if (!d.ok) { showStatus(d.error, 'error'); return; }
+      showStatus(`Generated ${d.count} audio file(s). Refreshing...`, 'success');
+      setTimeout(() => location.reload(), 800);
+    })
+    .catch(e => {
+      btn.disabled = false;
+      btn.textContent = 'Generate All Audio';
+      showStatus('Failed: ' + e, 'error');
+    });
+}
+
+let editingFile = '';
+function editLesson(jsonFile) {
+  editingFile = jsonFile;
+  fetch('/lesson-json/' + jsonFile)
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('editTitle').textContent =
+        `Edit Lesson ${data.lesson_index} — ${data.lesson_title}`;
+      const container = document.getElementById('editItems');
+      container.innerHTML = '';
+      data.items.forEach((it, i) => {
+        const row = document.createElement('div');
+        row.className = 'edit-row';
+        row.innerHTML =
+          `<span class="edit-no">${it.no}.</span>` +
+          `<input type="text" value="${it.text}" data-idx="${i}">` +
+          `<button class="del-btn" onclick="this.parentElement.remove()" title="Delete">&times;</button>`;
+        container.appendChild(row);
+      });
+      document.getElementById('editModal').classList.add('active');
+    });
+}
+
+function closeEdit() {
+  document.getElementById('editModal').classList.remove('active');
+}
+
+function saveEdit() {
+  const rows = document.querySelectorAll('#editItems .edit-row');
+  const items = [];
+  rows.forEach((row, i) => {
+    const input = row.querySelector('input');
+    if (input.value.trim()) {
+      items.push({ no: i + 1, text: input.value.trim() });
+    }
+  });
+  fetch('/update-lesson', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ json_file: editingFile, items }),
+  })
+    .then(r => r.json())
+    .then(d => {
+      closeEdit();
+      if (d.ok) {
+        showStatus('Lesson updated.', 'success');
+        setTimeout(() => location.reload(), 500);
+      } else {
+        showStatus(d.error, 'error');
+      }
+    });
+}
+
+document.getElementById('editModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('editModal')) closeEdit();
+});
+</script>
+</body>
+</html>

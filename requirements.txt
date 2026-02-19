@@ -1,0 +1,7 @@
+paddlepaddle==2.6.2
+paddleocr==2.9.1
+edge-tts==6.1.19
+pydub==0.25.1
+Pillow>=10.0.0
+numpy>=1.24.0
+flask>=3.0.0

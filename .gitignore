@@ -1,0 +1,6 @@
+venv/
+__pycache__/
+uploads/
+output/
+*.pyc
+.deps_installed
